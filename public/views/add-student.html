@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Student - TheSchoolMonitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/css/main.css">
+</head>
+
+<body>
+    <div class="bg-pattern"></div>
+
+    <div class="app-container">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                    </div>
+                    <div class="logo-text">The<span>School</span>Monitor</div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary btn-sm"
+                        onclick="window.location.href='/manage-dashboard'">Back</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="main">
+            <div style="max-width: 600px; margin: 0 auto;">
+                <div style="margin-bottom: 1.5rem;">
+                    <h1>Add New Student</h1>
+                    <p style="color: var(--gray-500); margin: 0;">Enter student details. Username is auto-generated.</p>
+                </div>
+
+                <div id="message" class="message hidden mb-2"></div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <form id="addStudentForm">
+                            <div class="form-group">
+                                <label class="form-label">Full Name</label>
+                                <input type="text" class="form-input" id="fullName" placeholder="John Doe" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-input" id="email" placeholder="john@example.com"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">PIN (4-8 digits)</label>
+                                <input type="password" class="form-input" id="pin" placeholder="1234" maxlength="8"
+                                    inputmode="numeric" pattern="[0-9]*" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Section</label>
+                                <select class="form-select" id="section" required>
+                                    <option value="">Select...</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Tech Level</label>
+                                <select class="form-select" id="tech" required>
+                                    <option value="">Select...</option>
+                                </select>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-full mt-2" id="submitBtn">Add
+                                Student</button>
+                        </form>
+                    </div>
+
+
+                </div>
+            </div>
+        </main>
+    </div>
+<script>
+    const token = localStorage.getItem('token');
+
+    (async function init() {
+        if (!token) { window.location.href = '/admin-login'; return; }
+
+        try {
+            const response = await fetch('/api/auth/verify', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await response.json();
+            if (!data.success || data.user.role !== 'manager') {
+                localStorage.clear();
+                window.location.href = '/admin-login';
+                return;
+            }
+            loadFilters();
+        } catch (e) {
+            window.location.href = '/admin-login';
+        }
+    })();
+
+    async function loadFilters() {
+        try {
+            const response = await fetch('/api/admin/filters', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                const sectionSelect = document.getElementById('section');
+                sectionSelect.innerHTML = '<option value="">Select Section</option>';
+                data.sections.forEach(section => {
+                    const option = document.createElement('option');
+                    option.value = section;
+                    option.textContent = section;
+                    sectionSelect.appendChild(option);
+                });
+
+                const techSelect = document.getElementById('tech');
+                techSelect.innerHTML = '<option value="">Select Tech Level</option>';
+                data.techLevels.forEach(tech => {
+                    const option = document.createElement('option');
+                    option.value = tech;
+                    option.textContent = tech;
+                    techSelect.appendChild(option);
+                });
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    document.getElementById('addStudentForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        // UPDATED: Getting fullName instead of split names
+        const fullName = document.getElementById('fullName').value;
+        const email = document.getElementById('email').value;
+        const pin = document.getElementById('pin').value;
+        const section = document.getElementById('section').value;
+        const tech = document.getElementById('tech').value;
+
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<div class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></div> Adding...';
+
+        try {
+            const response = await fetch('/api/manager/students', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ fullName, email, pin, section, tech })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showMessage(`Student Added! Username: ${data.student.username} | PIN: ${data.student.pin}`, 'success');
+                document.getElementById('addStudentForm').reset();
+            } else {
+                showMessage(data.message || 'Failed to add student', 'error');
+            }
+        } catch (e) {
+            showMessage('Connection error.', 'error');
+            console.error(e);
+        }
+
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:20px; height:20px;">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            Add Student
+        `;
+    });
+
+    function showMessage(text, type) {
+        const messageDiv = document.getElementById('message');
+        messageDiv.className = `message message-${type}`;
+        messageDiv.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 20px; height: 20px;">
+                ${type === 'success'
+                    ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />'
+                    : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />'}
+            </svg>
+            ${text}
+        `;
+        messageDiv.classList.remove('hidden');
+    }
+</script>
+</body>
+
+</html>

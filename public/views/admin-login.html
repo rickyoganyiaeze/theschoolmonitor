@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login - TheSchoolMonitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="bg-pattern"></div>
+  
+  <div class="login-page">
+    <div class="login-container">
+      <!-- Logo -->
+      <div class="logo" style="justify-content: center; margin-bottom: 1.5rem;">
+        <div class="logo-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div class="logo-text">The<span>School</span>Monitor</div>
+      </div>
+
+      <div class="login-card">
+        <div class="login-header">
+          <h1>Staff Portal</h1>
+          <p>Sign in to access the attendance system</p>
+        </div>
+        
+        <div class="login-body">
+          <!-- Role Selector -->
+          <div class="login-role-selector">
+            <button type="button" class="role-btn active" data-role="admin">Admin</button>
+            <button type="button" class="role-btn" data-role="manager">Manager</button>
+            <a href="/student-login" class="role-btn" style="text-decoration: none; display: flex; align-items: center; justify-content: center;">Student</a>
+          </div>
+
+          <!-- Message -->
+          <div id="message" class="message hidden"></div>
+
+          <!-- Form -->
+          <form id="loginForm">
+            <div class="form-group">
+              <label class="form-label">Enter PIN</label>
+              <input 
+                type="password" 
+                id="pin" 
+                class="form-input" 
+                placeholder="Enter your 4-digit PIN"
+                maxlength="8"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                required
+                autocomplete="off"
+              >
+              <span class="form-error">PIN is required</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full" id="submitBtn">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+              </svg>
+              Sign In
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <p class="text-center mt-2" style="color: var(--gray-500); font-size: 0.75rem;">
+        TheSchoolMonitor &copy; 2026. All rights reserved.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Current selected role
+    let currentRole = 'admin';
+
+    // Role selector
+    document.querySelectorAll('.role-btn[data-role]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentRole = btn.dataset.role;
+      });
+    });
+
+    // Form submission
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const pin = document.getElementById('pin').value.trim();
+      const submitBtn = document.getElementById('submitBtn');
+      const messageDiv = document.getElementById('message');
+      
+      if (!pin) {
+        showMessage('Please enter your PIN', 'error');
+        return;
+      }
+
+      // Show loading state
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<div class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></div> Signing in...';
+
+      try {
+        const response = await fetch('/api/auth/admin-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin, role: currentRole })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          showMessage('Login successful! Redirecting...', 'success');
+          
+          // Store token
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('userRole', data.role);
+          
+          // Redirect based on role
+          setTimeout(() => {
+            if (data.role === 'manager') {
+              window.location.href = '/manage-dashboard';
+            } else {
+              window.location.href = '/dashboard';
+            }
+          }, 1000);
+        } else {
+          showMessage(data.message || 'Invalid PIN', 'error');
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+            </svg>
+            Sign In
+          `;
+        }
+      } catch (error) {
+        showMessage('Connection error. Please try again.', 'error');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+          </svg>
+          Sign In
+        `;
+      }
+    });
+
+    function showMessage(text, type) {
+      const messageDiv = document.getElementById('message');
+      messageDiv.className = `message message-${type}`;
+      messageDiv.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          ${type === 'success' 
+            ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />'
+            : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />'
+          }
+        </svg>
+        ${text}
+      `;
+      messageDiv.classList.remove('hidden');
+    }
+
+    // Check if already logged in
+    (async function checkAuth() {
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          const response = await fetch('/api/auth/verify', {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          const data = await response.json();
+          if (data.success) {
+            if (data.user.role === 'manager') {
+              window.location.href = '/manage-dashboard';
+            } else if (data.user.role === 'admin') {
+              window.location.href = '/dashboard';
+            } else if (data.user.role === 'student') {
+              window.location.href = '/student-dashboard';
+            }
+          }
+        } catch (e) {}
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generate QR - TheSchoolMonitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="bg-pattern"></div>
+  
+  <div class="app-container">
+    <header class="header">
+      <div class="header-content">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div class="logo-text">The<span>School</span>Monitor</div>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-secondary btn-sm" onclick="window.location.href='/manage-dashboard'">Back</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <div style="margin-bottom: 1.5rem;">
+        <h1>QR Code Management</h1>
+        <p style="color: var(--gray-500); margin: 0;">Generate new codes or view existing ones</p>
+      </div>
+
+      <div id="message" class="message hidden mb-2"></div>
+
+      <!-- Tabs -->
+      <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+        <button class="btn btn-primary" id="tabNew" onclick="switchTab('new')">Generate New</button>
+        <button class="btn btn-secondary" id="tabSaved" onclick="switchTab('saved')">View Saved QR</button>
+      </div>
+
+      <!-- Filters (Shared) -->
+      <div class="filters-bar">
+        <div class="filter-group">
+          <label class="filter-label">Section</label>
+          <select class="form-select" id="filterSection" onchange="currentTab === 'new' ? loadPendingStudents() : loadSavedQRCodes()">
+            <option value="">All Sections</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Tech Level</label>
+          <select class="form-select" id="filterTech" onchange="currentTab === 'new' ? loadPendingStudents() : loadSavedQRCodes()">
+            <option value="">All Tech Levels</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- NEW QR SECTION -->
+      <div id="newSection">
+        <!-- Actions -->
+        <div class="card mb-2">
+          <div class="card-body" style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <button class="btn btn-primary" onclick="generateBulk()">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+              </svg>
+              Generate for Filtered Students
+            </button>
+          </div>
+        </div>
+
+        <!-- Students List (Pending) -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Students Without QR Codes</h2>
+          </div>
+          <div class="card-body" id="studentsList">
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SAVED QR SECTION -->
+      <div id="savedSection" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Saved QR Codes</h2>
+            <button class="btn btn-secondary btn-sm" onclick="window.print()">Print All</button>
+          </div>
+          <div class="card-body" id="savedQRList">
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR Display (For Generation) -->
+      <div id="qrDisplay" class="card mt-2 hidden">
+        <div class="card-header">
+          <h2 class="card-title">Generated QR Codes</h2>
+          <button class="btn btn-secondary btn-sm" onclick="window.print()">Print All</button>
+        </div>
+        <div class="card-body" id="qrContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem;">
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #qrDisplay, #qrDisplay *, #savedSection, #savedSection * { visibility: visible; }
+      #qrDisplay, #savedSection { position: absolute; left: 0; top: 0; width: 100%; }
+      .btn, .filters-bar, header, nav { display: none !important; }
+    }
+    .qr-card { text-align: center; padding: 1rem; border: 1px solid var(--gray-200); border-radius: var(--radius); }
+    .qr-card img { max-width: 150px; margin: 0 auto 0.5rem; }
+    .qr-card h4 { font-size: 0.875rem; margin-bottom: 0.25rem; }
+    .qr-card p { font-size: 0.75rem; color: var(--gray-500); margin: 0; }
+  </style>
+
+  <script>
+    const token = localStorage.getItem('token');
+    let currentTab = 'new';
+
+    (async function init() {
+      if (!token) { window.location.href = '/admin-login'; return; }
+      
+      try {
+        const response = await fetch('/api/auth/verify', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        if (!data.success || data.user.role !== 'manager') {
+          localStorage.clear();
+          window.location.href = '/admin-login';
+          return;
+        }
+        loadFilters();
+        loadPendingStudents();
+      } catch (e) {
+        window.location.href = '/admin-login';
+      }
+    })();
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tabNew').className = `btn ${tab === 'new' ? 'btn-primary' : 'btn-secondary'}`;
+      document.getElementById('tabSaved').className = `btn ${tab === 'saved' ? 'btn-primary' : 'btn-secondary'}`;
+      
+      if (tab === 'new') {
+        document.getElementById('newSection').classList.remove('hidden');
+        document.getElementById('savedSection').classList.add('hidden');
+        loadPendingStudents();
+      } else {
+        document.getElementById('newSection').classList.add('hidden');
+        document.getElementById('savedSection').classList.remove('hidden');
+        loadSavedQRCodes();
+      }
+    }
+
+    async function loadFilters() {
+      try {
+        const response = await fetch('/api/admin/filters', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+          const sectionSelect = document.getElementById('filterSection');
+          data.sections.forEach(section => {
+            const option = document.createElement('option');
+            option.value = section;
+            option.textContent = section;
+            sectionSelect.appendChild(option);
+          });
+          
+          const techSelect = document.getElementById('filterTech');
+          data.techLevels.forEach(tech => {
+            const option = document.createElement('option');
+            option.value = tech;
+            option.textContent = tech;
+            techSelect.appendChild(option);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // --- NEW QR FUNCTIONS ---
+
+    async function loadPendingStudents() {
+      const section = document.getElementById('filterSection').value;
+      const tech = document.getElementById('filterTech').value;
+      
+      try {
+        const response = await fetch(`/api/manager/students?section=${encodeURIComponent(section)}&tech=${encodeURIComponent(tech)}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        
+        const container = document.getElementById('studentsList');
+        const pending = data.students ? data.students.filter(s => !s.qrGenerated) : [];
+        
+        if (pending.length > 0) {
+          container.innerHTML = `
+            <div class="table-container">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>ID</th>
+                    <th>Section</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${pending.map(s => `
+                    <tr>
+                      <td><strong>${s.fullName}</strong></td>
+                      <td>${s.studentId}</td>
+                      <td>${s.section}</td>
+                      <td>
+                        <button class="btn btn-primary btn-sm" onclick="generateSingle('${s.studentId}')">Generate</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h3>All QR Codes Generated</h3>
+              <p>No pending QR codes for the selected filters</p>
+            </div>
+          `;
+        }
+              container.innerHTML = data.qrCodes.map(qr => `
+        <div class="qr-card">
+          <img src="${qr.qrCodeUrl}" alt="QR Code">
+          <h4>${qr.fullName}</h4>
+          <p>${qr.studentId}</p>
+          <p style="margin-top: 5px; font-weight: bold; color: var(--primary);">PIN: ${qr.pin}</p>
+        </div>
+      `).join('');
+      
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function generateSingle(studentId) {
+      try {
+        const response = await fetch(`/api/manager/generate-qr/${studentId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+          displayQR(data.qrCodeUrl, data.student.fullName, data.student.studentId);
+          loadPendingStudents();
+          showMessage('QR code generated and saved!', 'success');
+        } else {
+          showMessage(data.message || 'Failed to generate QR', 'error');
+        }
+      } catch (e) {
+        showMessage('Connection error', 'error');
+      }
+    }
+
+    async function generateBulk() {
+      showMessage('Generating QR codes...', 'success');
+      
+      const section = document.getElementById('filterSection').value;
+      const tech = document.getElementById('filterTech').value;
+      
+      try {
+        const response = await fetch('/api/manager/generate-qr-bulk', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ section, tech })
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+          const container = document.getElementById('qrContainer');
+          document.getElementById('qrDisplay').classList.remove('hidden');
+          
+          container.innerHTML = data.qrCodes.map(qr => `
+            <div class="qr-card">
+              <img src="${qr.qrCodeUrl}" alt="QR Code">
+              <h4>${qr.fullName}</h4>
+              <p>${qr.studentId}</p>
+            </div>
+          `).join('');
+          
+          loadPendingStudents();
+          showMessage(`Generated and saved ${data.count} QR codes!`, 'success');
+        } else {
+          showMessage(data.message || 'No students to generate QR for', 'error');
+        }
+      } catch (e) {
+        showMessage('Connection error', 'error');
+      }
+    }
+
+    function displayQR(qrUrl, name, id) {
+      const container = document.getElementById('qrContainer');
+      document.getElementById('qrDisplay').classList.remove('hidden');
+      
+      const card = document.createElement('div');
+      card.className = 'qr-card';
+      card.innerHTML = `
+        <img src="${qrUrl}" alt="QR Code">
+        <h4>${name}</h4>
+        <p>${id}</p>
+      `;
+      container.appendChild(card);
+    }
+
+    // --- SAVED QR FUNCTIONS ---
+
+    async function loadSavedQRCodes() {
+      const section = document.getElementById('filterSection').value;
+      const tech = document.getElementById('filterTech').value;
+      const container = document.getElementById('savedQRList');
+
+      container.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+
+      try {
+        const response = await fetch(`/api/manager/saved-qrs?section=${encodeURIComponent(section)}&tech=${encodeURIComponent(tech)}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+
+        if (data.success && data.students.length > 0) {
+          container.innerHTML = `
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem;">
+              ${data.students.map(s => `
+                <div class="qr-card">
+                  <img src="${s.qrCodeImage}" alt="QR Code">
+                  <h4>${s.fullName}</h4>
+                  <p>${s.studentId}</p>
+                  <p style="margin-top: 0.5rem;"><strong>${s.section}</strong> | ${s.tech}</p>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                </svg>
+              </div>
+              <h3>No Saved QR Codes</h3>
+              <p>No QR codes found for the selected filters.</p>
+            </div>
+          `;
+        }
+      } catch (e) {
+        container.innerHTML = '<div class="empty-state"><p>Error loading saved QR codes</p></div>';
+      }
+    }
+
+    function showMessage(text, type) {
+      const messageDiv = document.getElementById('message');
+      messageDiv.className = `message message-${type}`;
+      messageDiv.innerHTML = text;
+      messageDiv.classList.remove('hidden');
+      setTimeout(() => messageDiv.classList.add('hidden'), 3000);
+    }
+  </script>
+</body>
+</html>

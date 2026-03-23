@@ -1,0 +1,39 @@
+// Check attendance time window
+const checkAttendanceTime = (req, res, next) => {
+  // --- TESTING MODE ---
+  // Set to 'true' to bypass time restrictions (24/7 access)
+  // Set to 'false' to enforce normal school hours (6 AM - 3:15 PM)
+  const isTestingMode = true; 
+
+  if (isTestingMode) {
+    return next(); // Allow access anytime
+  }
+
+  // --- PRODUCTION MODE (Original Logic) ---
+  const now = new Date();
+  const hours = now.getHours();
+  const minutes = now.getMinutes();
+  const day = now.getDay();
+  
+  // Check if weekday (Monday = 1, Friday = 5)
+  if (day === 0 || day === 6) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'Attendance is closed on weekends.' 
+    });
+  }
+  
+  // Check time window (6:00 AM - 3:15 PM)
+  const timeInMinutes = hours * 60 + minutes;
+  const startTime = 6 * 60; // 6:00 AM
+  const endTime = 15 * 60 + 15; // 3:15 PM
+  
+  if (timeInMinutes < startTime || timeInMinutes > endTime) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'Attendance is closed. Only available from 6:00 AM to 3:15 PM on weekdays.' 
+    });
+  }
+  
+  next();
+};

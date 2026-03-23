@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan QR - TheSchoolMonitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/css/main.css">
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    
+    <style>
+        /* Scanner Container */
+        .scanner-box {
+            max-width: 500px;
+            margin: 0 auto;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .scanner-viewport {
+            position: relative;
+            width: 100%;
+            padding-top: 75%; /* 4:3 Aspect Ratio */
+            background: #000;
+            overflow: hidden;
+        }
+
+        #qr-reader {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+        }
+        
+        #qr-reader video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* --- SCANNING EFFECTS --- */
+        
+        /* 1. The Scanning Line */
+        .scan-line {
+            position: absolute;
+            left: 5%;
+            width: 90%;
+            height: 3px;
+            background: linear-gradient(to right, transparent, #22C55E, transparent);
+            box-shadow: 0 0 15px 5px rgba(34, 197, 94, 0.6);
+            z-index: 10;
+            animation: scanning 2s linear infinite;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+        @keyframes scanning {
+            0% { top: 10%; opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { top: 90%; opacity: 0; }
+        }
+
+        /* 2. The Flash Overlay */
+        .scanner-flash {
+            position: absolute;
+            inset: 0;
+            background: transparent;
+            pointer-events: none;
+            z-index: 20;
+            transition: background 0.1s ease;
+        }
+        
+        .scanner-flash.success {
+            background: rgba(34, 197, 94, 0.4); /* Green Flash */
+            box-shadow: inset 0 0 50px rgba(34, 197, 94, 0.8);
+        }
+        
+        .scanner-flash.error {
+            background: rgba(239, 68, 68, 0.4); /* Red Flash */
+            box-shadow: inset 0 0 50px rgba(239, 68, 68, 0.8);
+        }
+
+        /* 3. Corner Markers */
+        .corner-marker {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-color: #22C55E;
+            border-style: solid;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .top-left { top: 15%; left: 15%; border-width: 4px 0 0 4px; border-radius: 10px 0 0 0; }
+        .top-right { top: 15%; right: 15%; border-width: 4px 4px 0 0; border-radius: 0 10px 0 0; }
+        .bottom-left { bottom: 15%; left: 15%; border-width: 0 0 4px 4px; border-radius: 0 0 0 10px; }
+        .bottom-right { bottom: 15%; right: 15%; border-width: 0 4px 4px 0; border-radius: 0 0 10px 0; }
+
+        /* Result Overlay */
+        #resultOverlay {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            z-index: 100;
+            max-height: 40vh;
+            overflow-y: auto;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+        }
+        #resultOverlay.show { transform: translateY(0); }
+        
+        .result-header { padding: 1.5rem; text-align: center; border-bottom: 1px solid var(--gray-100); }
+        .result-header.success { background: rgba(34, 197, 94, 0.1); }
+        .result-header.error { background: rgba(239, 68, 68, 0.1); }
+        
+        .result-body { padding: 1.5rem; display: flex; align-items: center; gap: 1rem; }
+        .result-avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--gray-200); overflow: hidden; flex-shrink: 0; }
+        .result-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .live-status { text-align: center; padding: 1rem; font-weight: 600; background: white; }
+    </style>
+</head>
+
+<body>
+    <div class="bg-pattern"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                    </div>
+                    <div class="logo-text">The<span>School</span>Monitor</div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary btn-sm" onclick="window.location.href='/dashboard'">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        Back
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main">
+            <div class="scanner-container">
+                <div class="scanner-box">
+                    <div class="scanner-viewport" id="scannerViewport">
+                        
+                        <!-- Corner Markers -->
+                        <div class="corner-marker top-left"></div>
+                        <div class="corner-marker top-right"></div>
+                        <div class="corner-marker bottom-left"></div>
+                        <div class="corner-marker bottom-right"></div>
+
+                        <!-- Scanning Line -->
+                        <div class="scan-line" id="scanLine"></div>
+
+                        <!-- Flash Overlay -->
+                        <div class="scanner-flash" id="scannerFlash"></div>
+
+                        <div id="qr-reader"></div>
+                    </div>
+                    
+                    <div id="scannerStatus" class="live-status">
+                        Ready to Scan
+                    </div>
+                </div>
+
+                <!-- Start Button -->
+                <div id="startContainer" style="max-width: 500px; margin: 1rem auto;">
+                     <button id="startBtn" class="btn btn-primary btn-full" onclick="startScanner()">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:20px; height:20px;">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        Start Scanner
+                    </button>
+                </div>
+            </div>
+
+            <!-- Result Overlay -->
+            <div id="resultOverlay">
+                <div class="result-header success" id="resultHeader">
+                    <h2 id="resultTitle">Success!</h2>
+                    <p id="resultSub" style="margin:0; opacity: 0.8;">Marked at 08:00 AM</p>
+                </div>
+                <div class="result-body">
+                    <div class="result-avatar" id="resultAvatar"></div>
+                    <div class="result-info">
+                        <h3 id="resultName">John Doe</h3>
+                        <p id="resultMeta">Section | Tech</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        let html5QrCode = null;
+        let isScanning = false;
+        let userLocation = null;
+
+        // Verify Auth
+        (async function() {
+            if (!token) { window.location.href = '/admin-login'; return; }
+            try {
+                const response = await fetch('/api/auth/verify', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                if (!data.success || (data.user.role !== 'admin' && data.user.role !== 'manager')) {
+                    localStorage.clear();
+                    window.location.href = '/admin-login';
+                }
+            } catch (e) {
+                window.location.href = '/admin-login';
+            }
+        })();
+
+        // Location
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(pos => {
+                userLocation = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+            });
+        }
+
+        // Sound Effects
+        function playSound(type) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                if (type === 'success') {
+                    osc.frequency.value = 1200; // High pitch beep
+                    osc.type = 'sine';
+                } else {
+                    osc.frequency.value = 300; // Low pitch buzz
+                    osc.type = 'triangle';
+                }
+                
+                gain.gain.value = 0.1;
+                osc.start();
+                osc.stop(ctx.currentTime + 0.1);
+            } catch(e) {}
+        }
+
+        // Scanner Logic
+        function startScanner() {
+            const startBtn = document.getElementById('startBtn');
+            const statusDiv = document.getElementById('scannerStatus');
+            const scanLine = document.getElementById('scanLine');
+            
+            startBtn.disabled = true;
+            startBtn.innerHTML = '<div class="spinner" style="width:20px;height:20px;border-width:2px;margin:auto;"></div>';
+
+            html5QrCode = new Html5Qrcode("qr-reader");
+            
+            const config = { 
+                fps: 20, // Faster scanning (20 frames per second)
+                qrbox: function(viewfinderWidth, viewfinderHeight) {
+                    let minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+                    let qrboxSize = Math.floor(minEdge * 0.7); // 70% of viewfinder
+                    return { width: qrboxSize, height: qrboxSize };
+                },
+                aspectRatio: 1.0
+            };
+
+            html5QrCode.start(
+                { facingMode: "environment" },
+                config,
+                onScanSuccess,
+                () => {} // Ignore scan errors (keeps scanning)
+            ).then(() => {
+                isScanning = true;
+                document.getElementById('startContainer').style.display = 'none';
+                statusDiv.textContent = 'Scanning...';
+                statusDiv.style.color = 'var(--primary)';
+                
+                // Start the scanning line animation
+                scanLine.style.display = 'block';
+            }).catch(err => {
+                alert("Camera Error: " + err);
+                startBtn.disabled = false;
+                startBtn.innerHTML = 'Retry Start';
+            });
+        }
+
+        async function onScanSuccess(decodedText) {
+            // Debounce
+            if (!isScanning) return;
+            isScanning = false; 
+
+            // Pause scanning line animation visually
+            const scanLine = document.getElementById('scanLine');
+            scanLine.style.animationPlayState = 'paused';
+
+            try {
+                const data = JSON.parse(decodedText);
+                if (!data.studentId) throw "Invalid QR Format";
+
+                // Pause camera to process
+                await html5QrCode.pause();
+                document.getElementById('scannerStatus').textContent = 'Processing...';
+
+                // Send to server
+                const body = { studentId: data.studentId };
+                if (userLocation) body.latitude = userLocation.latitude;
+                if (userLocation) body.longitude = userLocation.longitude;
+
+                const response = await fetch('/api/admin/scan', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}` 
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    triggerFlash('success');
+                    playSound('success');
+                    showResult(result);
+                } else {
+                    triggerFlash('error');
+                    playSound('error');
+                    showError(result.message);
+                }
+
+            } catch (e) {
+                triggerFlash('error');
+                playSound('error');
+                showError('Invalid QR Code');
+            }
+
+            // Auto-Resume after delay
+            setTimeout(() => {
+                hideResult();
+                triggerFlash('clear');
+                
+                if (html5QrCode) {
+                    html5QrCode.resume();
+                    isScanning = true;
+                    
+                    const statusDiv = document.getElementById('scannerStatus');
+                    statusDiv.textContent = 'Scanning...';
+                    statusDiv.style.color = 'var(--primary)';
+                    
+                    // Resume animation
+                    scanLine.style.animationPlayState = 'running';
+                }
+            }, 2500);
+        }
+
+        function triggerFlash(type) {
+            const flash = document.getElementById('scannerFlash');
+            flash.className = 'scanner-flash';
+            
+            if (type === 'success') flash.classList.add('success');
+            else if (type === 'error') flash.classList.add('error');
+        }
+
+        function showResult(data) {
+            const overlay = document.getElementById('resultOverlay');
+            const header = document.getElementById('resultHeader');
+            
+            // Reset classes
+            header.className = 'result-header';
+            
+            if (data.alreadyMarked || data.action === 'check-out' || data.action === 'done') {
+                header.classList.add('error'); // Show as error/warning (red)
+                if (data.action === 'check-out') {
+                    document.getElementById('resultTitle').textContent = 'Sign Out Successful';
+                    document.getElementById('resultSub').textContent = `Left at ${data.attendance.checkOutTime}`;
+                } else {
+                    document.getElementById('resultTitle').textContent = data.action === 'done' ? 'Already Completed' : 'Already Marked';
+                    document.getElementById('resultSub').textContent = `Time: ${data.attendance.time}`;
+                }
+            } else {
+                header.classList.add('success'); // Show as success (green)
+                document.getElementById('resultTitle').textContent = 'Sign In Successful';
+                document.getElementById('resultSub').textContent = `${data.attendance.status} at ${data.attendance.time}`;
+            }
+
+            document.getElementById('resultName').textContent = data.student.fullName;
+            document.getElementById('resultMeta').textContent = `${data.student.section} | ${data.student.tech}`;
+            
+            const avatar = document.getElementById('resultAvatar');
+            if (data.student.photo) {
+                avatar.innerHTML = `<img src="${data.student.photo}">`;
+            } else {
+                avatar.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--gray-200);color:var(--gray-400);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div>`;
+            }
+
+            overlay.classList.add('show');
+        }
+
+        function hideResult() {
+            document.getElementById('resultOverlay').classList.remove('show');
+        }
+
+        function showError(msg) {
+            document.getElementById('scannerStatus').textContent = msg;
+            document.getElementById('scannerStatus').style.color = 'var(--error)';
+        }
+    </script>
+</body>
+</html>

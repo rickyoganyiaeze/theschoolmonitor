@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generate Report - TheSchoolMonitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="bg-pattern"></div>
+  
+  <div class="app-container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-content">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div class="logo-text">The<span>School</span>Monitor</div>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-secondary btn-sm" onclick="window.location.href='/dashboard'">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Back
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+      <div style="max-width: 600px; margin: 0 auto;">
+        <!-- Page Title -->
+        <div style="margin-bottom: 1.5rem;">
+          <h1>Generate Report</h1>
+          <p style="color: var(--gray-500); margin: 0;">Create a secure link for parents to view attendance</p>
+        </div>
+
+        <!-- Time Notice -->
+        <div class="card mb-2" id="timeNotice">
+          <div class="card-body" style="display: flex; align-items: center; gap: 1rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 24px; height: 24px; color: var(--warning);">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div>
+              <p style="margin: 0; font-weight: 600;" id="timeStatus">Checking time...</p>
+              <p style="margin: 0; font-size: 0.875rem; color: var(--gray-500);">Reports can only be generated after 3:15 PM</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Message -->
+        <div id="message" class="message hidden mb-2"></div>
+
+        <!-- Report Form -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Report Details</h2>
+          </div>
+          <div class="card-body">
+            <form id="reportForm">
+              
+              <!-- NEW: Toggle Switch -->
+              <div class="form-group">
+                <label class="form-label">Report Scope</label>
+                <div style="display: flex; background: var(--gray-100); border-radius: var(--radius); padding: 4px;">
+                  <button type="button" id="scopeSpecific" class="btn btn-primary btn-sm" style="flex:1;" onclick="setScope('specific')">Specific Section</button>
+                  <button type="button" id="scopeAll" class="btn btn-secondary btn-sm" style="flex:1;" onclick="setScope('all')">All (Master)</button>
+                </div>
+              </div>
+
+              <div id="specificFilters">
+                <div class="form-group">
+                  <label class="form-label">Section</label>
+                  <select class="form-select" id="section">
+                    <option value="">Select Section</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Tech Level</label>
+                  <select class="form-select" id="tech">
+                    <option value="">Select Tech Level</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Date</label>
+                <input type="date" class="form-input" id="reportDate" required>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-full" id="generateBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Generate Report Link
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Generated Link -->
+        <div class="card mt-2 hidden" id="linkCard">
+          <div class="card-header">
+            <h2 class="card-title">Report Link Generated</h2>
+          </div>
+          <div class="card-body">
+            <p style="margin-bottom: 1rem; font-size: 0.875rem; color: var(--gray-500);">
+              Share this link with parents. It will expire in 24 hours.
+            </p>
+            <div style="display: flex; gap: 0.5rem;">
+              <input type="text" class="form-input" id="reportLink" readonly style="flex: 1; font-size: 0.875rem;">
+              <button class="btn btn-secondary btn-sm" onclick="copyLink()">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    let currentScope = 'specific'; // 'specific' or 'all'
+
+    // Verify auth
+    (async function() {
+      if (!token) {
+        window.location.href = '/admin-login';
+        return;
+      }
+      
+      try {
+        const response = await fetch('/api/auth/verify', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        
+        if (!data.success || (data.user.role !== 'admin' && data.user.role !== 'manager')) {
+          localStorage.clear();
+          window.location.href = '/admin-login';
+          return;
+        }
+        
+        loadFilters();
+        checkTime();
+      } catch (e) {
+        window.location.href = '/admin-login';
+      }
+    })();
+
+    async function loadFilters() {
+      try {
+        const response = await fetch('/api/admin/filters', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+          const sectionSelect = document.getElementById('section');
+          data.sections.forEach(section => {
+            const option = document.createElement('option');
+            option.value = section;
+            option.textContent = section;
+            sectionSelect.appendChild(option);
+          });
+          
+          const techSelect = document.getElementById('tech');
+          data.techLevels.forEach(tech => {
+            const option = document.createElement('option');
+            option.value = tech;
+            option.textContent = tech;
+            techSelect.appendChild(option);
+          });
+        }
+      } catch (e) {
+        console.error('Error loading filters:', e);
+      }
+    }
+
+    function checkTime() {
+      const now = new Date();
+      const hours = now.getHours();
+      const minutes = now.getMinutes();
+      const timeInMinutes = hours * 60 + minutes;
+      const endTime = 15 * 60 + 15; // 3:15 PM
+      
+      const timeStatus = document.getElementById('timeStatus');
+      const timeNotice = document.getElementById('timeNotice');
+      const generateBtn = document.getElementById('generateBtn');
+      
+      if (timeInMinutes < endTime) {
+        timeStatus.textContent = 'Reports available after 3:15 PM';
+        timeNotice.style.borderColor = 'var(--warning)';
+        generateBtn.disabled = true;
+      } else {
+        timeStatus.textContent = 'Reports are now available';
+        timeNotice.style.borderColor = 'var(--success)';
+        generateBtn.disabled = false;
+      }
+      
+      // Set default date to today
+      const dateInput = document.getElementById('reportDate');
+      dateInput.valueAsDate = new Date();
+    }
+
+    // NEW: Scope Toggle Logic
+    function setScope(scope) {
+        currentScope = scope;
+        const btnSpecific = document.getElementById('scopeSpecific');
+        const btnAll = document.getElementById('scopeAll');
+        const filtersDiv = document.getElementById('specificFilters');
+
+        if (scope === 'all') {
+            btnAll.className = 'btn btn-primary btn-sm';
+            btnSpecific.className = 'btn btn-secondary btn-sm';
+            filtersDiv.style.display = 'none';
+        } else {
+            btnSpecific.className = 'btn btn-primary btn-sm';
+            btnAll.className = 'btn btn-secondary btn-sm';
+            filtersDiv.style.display = 'block';
+        }
+    }
+
+    document.getElementById('reportForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      let section, tech;
+      const date = document.getElementById('reportDate').value;
+
+      if (currentScope === 'all') {
+          section = 'All';
+          tech = 'All';
+      } else {
+          section = document.getElementById('section').value;
+          tech = document.getElementById('tech').value;
+      }
+
+      if (!date) {
+        showMessage('Please select a date', 'error');
+        return;
+      }
+
+      if (currentScope === 'specific' && (!section || !tech)) {
+        showMessage('Please select Section and Tech Level', 'error');
+        return;
+      }
+      
+      const generateBtn = document.getElementById('generateBtn');
+      generateBtn.disabled = true;
+      generateBtn.innerHTML = '<div class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></div> Generating...';
+      
+      try {
+        const response = await fetch('/api/admin/generate-report', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ section, tech, date })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          document.getElementById('linkCard').classList.remove('hidden');
+          document.getElementById('reportLink').value = data.reportUrl;
+          showMessage('Report link generated successfully!', 'success');
+        } else {
+          showMessage(data.message || 'Failed to generate report', 'error');
+        }
+      } catch (e) {
+        showMessage('Connection error. Please try again.', 'error');
+      }
+      
+      generateBtn.disabled = false;
+      generateBtn.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        Generate Report Link
+      `;
+    });
+
+    function copyLink() {
+      const linkInput = document.getElementById('reportLink');
+      linkInput.select();
+      document.execCommand('copy');
+      showMessage('Link copied to clipboard!', 'success');
+    }
+
+    function showMessage(text, type) {
+      const messageDiv = document.getElementById('message');
+      messageDiv.className = `message message-${type}`;
+      messageDiv.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          ${type === 'success' 
+            ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />'
+            : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />'
+          }
+        </svg>
+        ${text}
+      `;
+      messageDiv.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>

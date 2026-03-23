@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Sections - TheSchoolMonitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="bg-pattern"></div>
+  
+  <div class="app-container">
+    <header class="header">
+      <div class="header-content">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div class="logo-text">The<span>School</span>Monitor</div>
+        </div>
+        <div class="header-actions">
+          <div class="user-badge">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span id="userRole">Manager</span>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="window.location.href='/manage-dashboard'">Back</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Grid Layout for Side-by-Side Cards -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        
+        <!-- Sections Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Sections</h2>
+          </div>
+          <div class="card-body">
+            <div id="messageSection" class="message hidden mb-2"></div>
+            
+            <form id="addSectionForm" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+              <input type="text" class="form-input" id="newSection" placeholder="New section name" required style="flex: 1;">
+              <button type="submit" class="btn btn-primary btn-sm">Add</button>
+            </form>
+            
+            <!-- Container for the vertical list -->
+            <div id="sectionsList" class="vertical-list-container loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+
+        <!-- Tech Levels Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Tech Levels</h2>
+          </div>
+          <div class="card-body">
+            <div id="messageTech" class="message hidden mb-2"></div>
+            
+            <form id="addTechForm" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+              <input type="text" class="form-input" id="newTech" placeholder="New tech level" required style="flex: 1;">
+              <button type="submit" class="btn btn-primary btn-sm">Add</button>
+            </form>
+            
+            <!-- Container for the vertical list -->
+            <div id="techList" class="vertical-list-container loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <style>
+    @media (max-width: 768px) {
+      /* Stack cards on mobile */
+      .main > div { grid-template-columns: 1fr !important; }
+    }
+    
+    /* NEW: Vertical List Styles */
+    .vertical-list-container {
+      display: flex;
+      flex-direction: column; /* Force vertical stacking */
+      gap: 0.5rem; /* Space between items */
+      max-height: 400px; /* Limit height to prevent page overflow */
+      overflow-y: auto; /* Scroll if list is long */
+      padding-right: 0.5rem; /* Space for scrollbar */
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between; /* Name on left, button on right */
+      align-items: center;
+      padding: 0.75rem;
+      background: var(--gray-50);
+      border-radius: var(--radius);
+      border: 1px solid var(--gray-100);
+      transition: var(--transition);
+    }
+    
+    .list-item:hover {
+      border-color: var(--primary);
+      background: rgba(22, 163, 74, 0.02);
+    }
+    
+    .list-item-name {
+      font-weight: 600;
+      color: var(--gray-800);
+      font-size: 0.95rem;
+    }
+  </style>
+
+  <script>
+    const token = localStorage.getItem('token');
+
+    (async function init() {
+      if (!token) { window.location.href = '/admin-login'; return; }
+      
+      try {
+        const response = await fetch('/api/auth/verify', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        if (!data.success || data.user.role !== 'manager') {
+          localStorage.clear();
+          window.location.href = '/admin-login';
+          return;
+        }
+        loadSections();
+        loadTechLevels();
+      } catch (e) {
+        window.location.href = '/admin-login';
+      }
+    })();
+
+    // Sections
+    async function loadSections() {
+      try {
+        const response = await fetch('/api/manager/sections', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        
+        const container = document.getElementById('sectionsList');
+        container.classList.remove('loading');
+        
+        if (data.success && data.sections.length > 0) {
+          container.innerHTML = data.sections.map(s => `
+            <div class="list-item">
+              <span class="list-item-name">${s.name}</span>
+              <button class="btn btn-secondary btn-sm" onclick="deleteSection('${s._id}', '${s.name}')">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 16px; height: 16px;">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          `).join('');
+        } else {
+          container.innerHTML = '<div class="empty-state"><p>No sections found</p></div>';
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('addSectionForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newSection').value.trim();
+      if (!name) return;
+
+      try {
+        const response = await fetch('/api/manager/sections', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ name })
+        });
+        const data = await response.json();
+        if (data.success) {
+          document.getElementById('newSection').value = '';
+          loadSections();
+          showMsg('messageSection', 'Section added!', 'success');
+        } else {
+          showMsg('messageSection', data.message, 'error');
+        }
+      } catch (e) {}
+    });
+
+    async function deleteSection(id, name) {
+      if (!confirm(`Delete "${name}"? Students in this section won't be deleted.`)) return;
+      try {
+        const response = await fetch(`/api/manager/sections/${id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        if (data.success) {
+          loadSections();
+        } else {
+          showMsg('messageSection', data.message, 'error');
+        }
+      } catch (e) {}
+    }
+
+    // Tech Levels
+    async function loadTechLevels() {
+      try {
+        const response = await fetch('/api/manager/tech-levels', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        
+        const container = document.getElementById('techList');
+        container.classList.remove('loading');
+        
+        if (data.success && data.techLevels.length > 0) {
+          container.innerHTML = data.techLevels.map(t => `
+            <div class="list-item">
+              <span class="list-item-name">${t.name}</span>
+              <button class="btn btn-secondary btn-sm" onclick="deleteTech('${t._id}', '${t.name}')">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 16px; height: 16px;">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          `).join('');
+        } else {
+          container.innerHTML = '<div class="empty-state"><p>No tech levels found</p></div>';
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('addTechForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newTech').value.trim();
+      if (!name) return;
+
+      try {
+        const response = await fetch('/api/manager/tech-levels', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ name })
+        });
+        const data = await response.json();
+        if (data.success) {
+          document.getElementById('newTech').value = '';
+          loadTechLevels();
+          showMsg('messageTech', 'Tech level added!', 'success');
+        } else {
+          showMsg('messageTech', data.message, 'error');
+        }
+      } catch (e) {}
+    });
+
+    async function deleteTech(id, name) {
+      if (!confirm(`Delete "${name}"? Students in this level won't be deleted.`)) return;
+      try {
+        const response = await fetch(`/api/manager/tech-levels/${id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        if (data.success) {
+          loadTechLevels();
+        } else {
+          showMsg('messageTech', data.message, 'error');
+        }
+      } catch (e) {}
+    }
+
+    function showMsg(id, text, type) {
+      const el = document.getElementById(id);
+      el.className = `message message-${type}`;
+      el.innerHTML = text;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+  </script>
+</body>
+</html>

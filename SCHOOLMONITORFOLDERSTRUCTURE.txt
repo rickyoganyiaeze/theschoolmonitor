@@ -1,0 +1,47 @@
+TheSchoolMonitor/
+│
+├── config/
+│   └── database.js
+│
+├── middleware/
+│   └── auth.js
+│
+├── models/
+│   ├── Admin.js
+│   ├── Attendance.js
+│   ├── Report.js
+│   ├── Section.js
+│   ├── Student.js
+│   └── TechLevel.js
+│
+├── public/
+│   ├── css/
+│   │   └── main.css
+│   │
+│   └── views/
+│       ├── add-student.html
+│       ├── admin-login.html
+│       ├── attendance-history.html
+│       ├── attendance-today.html
+│       ├── dashboard.html
+│       ├── edit-student.html
+│       ├── generate-qr.html
+│       ├── generate-report.html
+│       ├── manage-dashboard.html
+│       ├── manage-sections.html
+│       ├── profile-upload.html
+│       ├── report.html
+│       ├── scan.html
+│       ├── student-dashboard.html
+│       └── student-login.html
+│
+├── routes/
+│   ├── admin.js
+│   ├── auth.js
+│   ├── manager.js
+│   ├── report.js
+│   └── student.js
+│
+├── .env
+├── server.js
+└── package.json
